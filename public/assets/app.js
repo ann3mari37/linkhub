@@ -537,7 +537,24 @@
       board.appendChild(el('<div class="state"><div>No links in the catalog yet. ' +
         "Use <b>Add link</b> to create the first one.</div></div>"));
     }
+    fitTitles();
   }
+
+  /* A theme that keeps card titles on one line (white-space:nowrap) gets long
+     titles shrunk to fit, down to 11px; titles that already fit, or wrap, are left alone. */
+  function fitTitles() {
+    board.querySelectorAll(".tile-title").forEach(function (t) {
+      t.style.fontSize = "";
+      if (getComputedStyle(t).whiteSpace !== "nowrap") return;
+      var size = parseFloat(getComputedStyle(t).fontSize);
+      while (t.scrollWidth > t.clientWidth + 1 && size > 11) {
+        size -= 0.5;
+        t.style.fontSize = size + "px";
+      }
+    });
+  }
+  var fitTimer = 0;
+  window.addEventListener("resize", function () { clearTimeout(fitTimer); fitTimer = setTimeout(fitTitles, 150); });
 
   function sectionEl(s, shownLinks, totalCount) {
     var accent = s.accent || "#4c8dff";
@@ -758,6 +775,7 @@
 
   function applyView() {
     document.body.classList.toggle("view-list", state.view === "list");
+    if (typeof board !== "undefined" && board) fitTitles();
     var g = document.getElementById("btnViewGrid");
     var l = document.getElementById("btnViewList");
     var u = document.getElementById("btnUnsorted");
@@ -1359,7 +1377,8 @@
 
   /* ---------------- section editor ---------------- */
 
-  var PRESETS = ["#4c8dff", "#38b48b", "#e0a458", "#c678dd", "#ef6f6c", "#4fc3f7", "#8d99ab"];
+  var PRESETS = ["#4c8dff", "#38b48b", "#e0a458", "#c678dd", "#ef6f6c", "#4fc3f7", "#8d99ab",
+                 "#e91e63", "#f2607f", "#f59e0b", "#1fb89a", "#135e63", "#7a3e3e", "#8bc34a", "#5c6bc0", "#ff7043"];
 
   function openSectionModal(section) {
     var isNew = !section;

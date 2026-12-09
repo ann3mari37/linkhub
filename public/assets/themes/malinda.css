@@ -73,7 +73,7 @@ body{
   padding:16px 18px 20px 19px;
   background:var(--panel);
   /* a faint wash of the section's own edge color */
-  background:color-mix(in srgb, var(--sec-accent, var(--accent)) 7%, var(--panel));
+  background:color-mix(in srgb, var(--sec-accent, var(--accent)) 14%, var(--panel));
   border:1px solid var(--border);
   border-left:3px solid var(--sec-accent, var(--accent));
   border-radius:16px;
@@ -193,6 +193,10 @@ body{
   .grid > .tile, .tile{ aspect-ratio:auto !important; min-height:0 !important; }
 }
 
-/* Cards keep their width but are only as tall as their content (not squares),
-   so more fit on the screen at once. */
-.grid > .tile{ aspect-ratio:auto; }
+/* Cards are one fixed size however wide the window is. Titles and addresses
+   stay on one line; a long title is shrunk to fit (app.js fitTitles). */
+body:not(.view-list) .grid{ grid-template-columns:repeat(auto-fill, 280px); }
+body:not(.view-list) .grid > .tile{ aspect-ratio:auto; height:104px; }
+body:not(.view-list) .tile-top > span:last-child{ min-width:0; flex:1 1 auto; }
+body:not(.view-list) .tile-title{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; word-break:normal; }
+body:not(.view-list) .tile-host{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; word-break:normal; }
