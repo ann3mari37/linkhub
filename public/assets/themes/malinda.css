@@ -192,3 +192,7 @@ body{
 @media (max-width: 520px){
   .grid > .tile, .tile{ aspect-ratio:auto !important; min-height:0 !important; }
 }
+
+/* Cards keep their width but are only as tall as their content (not squares),
+   so more fit on the screen at once. */
+.grid > .tile{ aspect-ratio:auto; }
