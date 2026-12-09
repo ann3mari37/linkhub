@@ -9,7 +9,7 @@
 
   var state = {
     profiles: [], profileId: 0, sections: [], links: [], filter: "",
-    view: pref("lh_view", "grid"),                       /* grid | list */
+    view: pref("lh_view", inFrame() ? "list" : "grid"), /* grid | list; list inside the cockpit window */
     showUnsorted: pref("lh_unsorted", "1") !== "0"
   };
 
@@ -45,6 +45,8 @@
     render();
   }
 
+  /* Shown inside another page, such as the MaLinda Perry cockpit's Links window. */
+  function inFrame() { try { return window.self !== window.top; } catch (e) { return true; } }
   function pref(key, dflt) {
     try { var v = localStorage.getItem(key); return v === null ? dflt : v; } catch (e) { return dflt; }
   }
