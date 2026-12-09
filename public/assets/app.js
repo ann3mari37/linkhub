@@ -11,7 +11,8 @@
     profiles: [], profileId: 0, sections: [], links: [], filter: "",
     view: pref("lh_view", inFrame() ? "list" : "grid"), /* grid | list; list inside the cockpit window */
     showUnsorted: pref("lh_unsorted", "1") !== "0",
-    sortAZ: pref("lh_sort", "manual") === "az"           /* manual (your drag order) | A to Z */
+    sortAZ: pref("lh_sort", "az") === "az",              /* A to Z (the default) | manual (your drag order) */
+    holdOrder: false                                      /* show the drag order while asking which to keep */
   };
 
   /* Which profile this DEVICE last used. Remembered so you land on your own
@@ -593,11 +594,7 @@
     } else {
       var list = shownLinks;
       /* A to Z sorts the links in each section by name; Recently used keeps its own order. */
-      if (state.sortAZ && !s.recent) {
-        list = shownLinks.slice().sort(function (a, b) {
-          return String(a.title).localeCompare(String(b.title), undefined, { sensitivity: "base", numeric: true });
-        });
-      }
+      if (state.sortAZ && !state.holdOrder && !s.recent) list = shownLinks.slice().sort(byTitle);
       list.forEach(function (l) { grid.appendChild(tileEl(l, { recent: !!s.recent })); });
     }
 
@@ -805,6 +802,41 @@
     state.view = v;
     setPref(VIEW_KEY, v);
     applyView();
+  }
+
+  function byTitle(a, b) {
+    return String(a.title).localeCompare(String(b.title), undefined, { sensitivity: "base", numeric: true });
+  }
+
+  /* While sorted A to Z, dropping a link somewhere other than its alphabetical
+     place asks whether to switch to manual sorting. Until answered, the page
+     shows the order as dropped. */
+  function askKeepSort() {
+    state.holdOrder = true;
+    var m = openModal(
+      head("Keep this order?", "You moved a link") +
+      '<div class="modal-body"><p style="margin:0">Would you like to keep this manual sorting or keep alphabetical?</p></div>' +
+      '<div class="modal-foot">' +
+        '<button class="btn" id="k-az">Keep alphabetical</button>' +
+        '<button class="btn btn-primary" id="k-manual">Keep manual sorting</button>' +
+      "</div>",
+      { narrow: true }
+    );
+    var chosen = false;
+    function done(manual) {
+      if (chosen) return;
+      chosen = true;
+      state.holdOrder = false;
+      if (manual) { state.sortAZ = false; setPref("lh_sort", "manual"); applyView(); }
+      m.close();
+      render();
+    }
+    m.el.querySelector("#k-az").addEventListener("click", function () { done(false); });
+    m.el.querySelector("#k-manual").addEventListener("click", function () { done(true); });
+    /* closing with X, Escape or a click outside keeps alphabetical */
+    new MutationObserver(function (_, obs) {
+      if (!m.overlay.parentNode) { obs.disconnect(); done(false); }
+    }).observe(modalHost, { childList: true });
   }
 
   function toggleSort() {
@@ -1698,6 +1730,13 @@
         dragEl = null;
         dragLinkId = null;
         if (catalogOpen) toggleCatalog(false);
+
+        var titleOf = {};
+        state.links.forEach(function (x) { titleOf[x.id] = x; });
+        var alpha = ids.map(function (id) { return titleOf[id] || { id: id, title: "" }; }).sort(byTitle)
+                       .map(function (x) { return x.id; });
+        var ask = state.sortAZ && alpha.join(",") !== ids.join(",");
+        if (ask) askKeepSort();
 
         api("reorder.links", { sectionId: sectionId, ids: ids.join(",") })
           .then(load)
