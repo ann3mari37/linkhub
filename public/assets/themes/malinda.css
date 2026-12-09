@@ -72,6 +72,8 @@ body{
   margin-top:22px;
   padding:16px 18px 20px 19px;
   background:var(--panel);
+  /* a faint wash of the section's own edge color */
+  background:color-mix(in srgb, var(--sec-accent, var(--accent)) 7%, var(--panel));
   border:1px solid var(--border);
   border-left:3px solid var(--sec-accent, var(--accent));
   border-radius:16px;
