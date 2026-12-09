@@ -10,7 +10,8 @@
   var state = {
     profiles: [], profileId: 0, sections: [], links: [], filter: "",
     view: pref("lh_view", inFrame() ? "list" : "grid"), /* grid | list; list inside the cockpit window */
-    showUnsorted: pref("lh_unsorted", "1") !== "0"
+    showUnsorted: pref("lh_unsorted", "1") !== "0",
+    sortAZ: pref("lh_sort", "manual") === "az"           /* manual (your drag order) | A to Z */
   };
 
   /* Which profile this DEVICE last used. Remembered so you land on your own
@@ -590,7 +591,14 @@
         : "No links in <strong>" + esc(s.title) + "</strong> yet. Use <strong>Add link</strong> " +
           "to create the first one, or drag one in from another section.") + "</div>"));
     } else {
-      shownLinks.forEach(function (l) { grid.appendChild(tileEl(l, { recent: !!s.recent })); });
+      var list = shownLinks;
+      /* A to Z sorts the links in each section by name; Recently used keeps its own order. */
+      if (state.sortAZ && !s.recent) {
+        list = shownLinks.slice().sort(function (a, b) {
+          return String(a.title).localeCompare(String(b.title), undefined, { sensitivity: "base", numeric: true });
+        });
+      }
+      list.forEach(function (l) { grid.appendChild(tileEl(l, { recent: !!s.recent })); });
     }
 
     sec.style.setProperty("--sec-accent", accent);
@@ -781,6 +789,12 @@
     var u = document.getElementById("btnUnsorted");
     if (g) g.classList.toggle("on", state.view === "grid");
     if (l) l.classList.toggle("on", state.view === "list");
+    var z = document.getElementById("btnSortAZ");
+    if (z) {
+      z.classList.toggle("on", state.sortAZ);
+      z.setAttribute("aria-pressed", state.sortAZ ? "true" : "false");
+      z.title = state.sortAZ ? "Sorted A to Z (click for your own order)" : "Sort A to Z";
+    }
     if (u) {
       u.classList.toggle("on", state.showUnsorted);
       u.title = state.showUnsorted ? "Hide Unsorted" : "Show Unsorted";
@@ -791,6 +805,13 @@
     state.view = v;
     setPref(VIEW_KEY, v);
     applyView();
+  }
+
+  function toggleSort() {
+    state.sortAZ = !state.sortAZ;
+    setPref("lh_sort", state.sortAZ ? "az" : "manual");
+    applyView();
+    render();
   }
 
   function toggleUnsorted() {
@@ -1740,6 +1761,8 @@
   if (vg) vg.addEventListener("click", function () { setView("grid"); });
   if (vl) vl.addEventListener("click", function () { setView("list"); });
   if (vu) vu.addEventListener("click", toggleUnsorted);
+  var vz = document.getElementById("btnSortAZ");
+  if (vz) vz.addEventListener("click", toggleSort);
   applyView();
 
   var signOut = document.getElementById("signOut");
